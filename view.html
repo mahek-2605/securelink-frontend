@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>SecureLink — View Secret</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            background: #080812;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Inter', 'Segoe UI', sans-serif;
+            color: #fff;
+            overflow-x: hidden;
+        }
+        .orb { position: fixed; border-radius: 50%; filter: blur(80px); pointer-events: none; z-index: 0; }
+        .orb1 { width: 400px; height: 400px; background: rgba(99,102,241,0.1); top: -100px; left: -100px; }
+        .orb2 { width: 300px; height: 300px; background: rgba(139,92,246,0.08); bottom: -80px; right: -80px; }
+        .particles { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+        .particle { position: absolute; border-radius: 50%; animation: float linear infinite; opacity: 0; }
+        @keyframes float {
+            0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+            10%  { opacity: 0.8; }
+            90%  { opacity: 0.4; }
+            100% { transform: translateY(-20px) scale(1); opacity: 0; }
+        }
+        .card {
+            background: rgba(20,20,46,0.95);
+            border: 1px solid rgba(120,120,196,0.3);
+            border-radius: 20px;
+            padding: 40px;
+            width: 100%;
+            max-width: 520px;
+            box-shadow: 0 0 0 1px rgba(99,102,241,0.1), 0 0 60px rgba(99,102,241,0.12), 0 20px 60px rgba(0,0,0,0.5);
+            position: relative;
+            z-index: 1;
+            backdrop-filter: blur(20px);
+            animation: cardIn 0.5s ease both;
+        }
+        @keyframes cardIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 20%; right: 20%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #6366f1, #8b5cf6, transparent);
+            border-radius: 2px;
+        }
+        .header { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 28px; }
+        .lock_icon {
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+            box-shadow: 0 0 20px rgba(99,102,241,0.4);
+        }
+        .header h1 { font-size: 24px; font-weight: 700; }
+        .header h1 span { color: #818cf8; }
+        #loadingBox { text-align: center; padding: 20px 0; }
+        .loading-ring {
+            width: 64px; height: 64px;
+            border-radius: 50%;
+            border: 3px solid rgba(99,102,241,0.15);
+            border-top-color: #6366f1;
+            border-right-color: #8b5cf6;
+            animation: spin 0.9s linear infinite;
+            margin: 0 auto 20px;
+            position: relative;
+        }
+        .loading-ring::after {
+            content: '🔐';
+            position: absolute; inset: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px;
+            animation: counterSpin 0.9s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes counterSpin { to { transform: rotate(-360deg); } }
+        .loading-text { color: #64748b; font-size: 14px; margin-bottom: 6px; }
+        .loading-sub  { color: #334155; font-size: 12px; }
+        .loading-dots span { display: inline-block; animation: dotPop 1.2s ease-in-out infinite; color: #6366f1; }
+        .loading-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .loading-dots span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes dotPop {
+            0%, 100% { transform: translateY(0); opacity: 0.4; }
+            50%       { transform: translateY(-4px); opacity: 1; }
+        }
+        .secret-box { display: none; }
+        .secret-box.show { display: block; animation: revealIn 0.6s ease; }
+        @keyframes revealIn {
+            0%   { opacity: 0; transform: scale(0.95); filter: blur(4px); }
+            100% { opacity: 1; transform: scale(1); filter: blur(0); }
+        }
+        .secret-label {
+            font-size: 11px; color: #818cf8;
+            text-transform: uppercase; letter-spacing: 1px;
+            margin-bottom: 14px; text-align: center;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .secret-label::before, .secret-label::after {
+            content: ''; flex: 1; height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(99,102,241,0.3));
+        }
+        .secret-label::after { transform: scaleX(-1); }
+        .secret-text {
+            background: rgba(8,8,18,0.8);
+            border: 1px solid rgba(99,102,241,0.2);
+            border-radius: 12px;
+            padding: 20px;
+            font-size: 15px;
+            font-family: 'JetBrains Mono', monospace;
+            color: #e2e8f0;
+            line-height: 1.7;
+            word-break: break-word;
+            margin-bottom: 16px;
+            box-shadow: inset 0 0 30px rgba(99,102,241,0.05);
+        }
+        .copy-secret-btn {
+            display: block; width: 100%; padding: 10px;
+            background: rgba(99,102,241,0.1);
+            border: 1px solid rgba(99,102,241,0.3);
+            border-radius: 8px; color: #a5b4fc;
+            font-size: 13px; font-family: 'Inter', sans-serif;
+            cursor: pointer; transition: all .2s; margin-bottom: 14px;
+        }
+        .copy-secret-btn:hover { background: rgba(99,102,241,0.2); color: #fff; }
+        .warn-box {
+            background: rgba(120,53,15,0.15);
+            border: 1px solid rgba(245,158,11,0.25);
+            border-radius: 10px; padding: 12px 14px;
+            font-size: 12px; color: #fbbf24;
+            text-align: center; display: flex;
+            align-items: center; justify-content: center;
+            gap: 8px; line-height: 1.5;
+        }
+        .file-box { display: none; }
+        .file-box.show { display: block; animation: revealIn 0.6s ease; }
+        .file-preview {
+            max-width: 100%; border-radius: 12px;
+            margin-bottom: 16px;
+            border: 1px solid rgba(99,102,241,0.2);
+            box-shadow: 0 0 30px rgba(99,102,241,0.1);
+        }
+        .expired-box { display: none; text-align: center; }
+        .expired-box.show { display: block; animation: expiredIn 0.6s ease; }
+        @keyframes expiredIn {
+            0%   { opacity: 0; transform: scale(1.1); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        .expired-icon-wrap {
+            width: 80px; height: 80px;
+            background: rgba(239,68,68,0.1);
+            border: 1px solid rgba(239,68,68,0.2);
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 20px; font-size: 36px;
+            animation: flamePulse 2s ease-in-out infinite;
+        }
+        @keyframes flamePulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(239,68,68,0.2); }
+            50%       { box-shadow: 0 0 40px rgba(239,68,68,0.4); }
+        }
+        .expired-title { font-size: 22px; font-weight: 700; color: #f87171; margin-bottom: 10px; }
+        .expired-sub { font-size: 13px; color: #475569; margin-bottom: 28px; line-height: 1.7; }
+        .security-note {
+            display: flex; align-items: center; gap: 10px;
+            background: rgba(16,185,129,0.05);
+            border: 1px solid rgba(16,185,129,0.15);
+            border-radius: 10px; padding: 12px 14px;
+            margin-bottom: 24px; text-align: left;
+        }
+        .security-note-icon { font-size: 20px; flex-shrink: 0; }
+        .security-note-text { font-size: 12px; color: #6ee7b7; line-height: 1.5; }
+        .new-btn {
+            display: inline-block; padding: 13px 32px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border-radius: 12px; color: #fff;
+            font-size: 14px; font-weight: 600;
+            font-family: 'Inter', sans-serif;
+            text-decoration: none; border: none;
+            cursor: pointer; transition: all .2s;
+        }
+        .new-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(99,102,241,0.4); }
+    </style>
+</head>
+<body>
+
+<div class="orb orb1"></div>
+<div class="orb orb2"></div>
+<div class="particles" id="particles"></div>
+
+<div class="card">
+    <div class="header">
+        <div class="lock_icon">🔐</div>
+        <h1>Secure<span>Link</span></h1>
+    </div>
+
+    <!-- Loading -->
+    <div id="loadingBox">
+        <div class="loading-ring"></div>
+        <p class="loading-text">Fetching your secret securely</p>
+        <p class="loading-sub">
+            <span class="loading-dots">
+                <span>.</span><span>.</span><span>.</span>
+            </span>
+        </p>
+    </div>
+
+    <!-- Password Box -->
+    <div id="passwordBox" style="display:none;text-align:center;padding:10px 0">
+        <div style="font-size:36px;margin-bottom:16px">🔒</div>
+        <div style="font-size:16px;font-weight:600;color:#e2e8f0;margin-bottom:8px">Password Required</div>
+        <div style="font-size:13px;color:#64748b;margin-bottom:20px">This secret is password protected</div>
+        <input type="password" id="passwordInput"
+            placeholder="Enter password..."
+            style="width:100%;background:rgba(15,15,26,0.8);border:1px solid rgba(42,42,74,0.8);border-radius:12px;padding:14px;color:#e2e8f0;font-size:14px;font-family:'Inter',sans-serif;outline:none;margin-bottom:12px;text-align:center;"
+        />
+        <button onclick="submitPassword()"
+            style="width:100%;padding:13px;background:linear-gradient(135deg,#6366f1,#8b5cf6);border:none;border-radius:12px;color:#fff;font-size:14px;font-weight:600;cursor:pointer;">
+            🔓 Unlock Secret
+        </button>
+        <div id="wrongPassword" style="display:none;margin-top:12px;color:#f87171;font-size:13px">
+            ❌ Wrong password! Try again.
+        </div>
+    </div>
+
+    <!-- Text Secret -->
+    <div class="secret-box" id="secretBox">
+        <div class="secret-label">🔓 Decrypted Secret</div>
+        <div class="secret-text" id="secretContent"></div>
+        <button class="copy-secret-btn" onclick="copySecret()">📋 Copy to clipboard</button>
+        <div class="warn-box">
+            ⚠️ This message has been permanently deleted from our servers. Copy it before closing this tab!
+        </div>
+    </div>
+
+    <!-- File Box -->
+    <div class="file-box" id="fileBox">
+        <div class="secret-label">📁 Decrypted File</div>
+        <img id="filePreview" class="file-preview" style="display:none"/>
+        <iframe id="pdfPreview" class="file-preview" style="display:none;width:100%;height:400px;"></iframe>
+        <video id="videoPreview" class="file-preview" controls style="display:none;width:100%;"></video>
+        <audio id="audioPreview" controls style="display:none;width:100%;margin-bottom:16px;"></audio>
+        <div class="warn-box">
+            ⚠️ This file has been permanently deleted from our servers. Save it before closing!
+        </div>
+    </div>
+
+    <!-- Expired -->
+    <div class="expired-box" id="expiredBox">
+        <div class="expired-icon-wrap">🔥</div>
+        <div class="expired-title">Link Securely Destroyed</div>
+        <div class="expired-sub">
+            This secret was either already viewed or the time limit passed.<br/>
+            It has been permanently wiped from our servers — no trace remains.
+        </div>
+        <div class="security-note">
+            <div class="security-note-icon">🛡️</div>
+            <div class="security-note-text">
+                This is by design. SecureLink never stores data longer than necessary — your privacy is protected.
+            </div>
+        </div>
+        <a href="index.html" class="new-btn">🔗 Create New Secure Link</a>
+    </div>
+</div>
+
+<script>
+    let currentId   = null;
+    let currentType = null;
+
+    function createParticles() {
+        const container = document.getElementById('particles');
+        const colors = ['#6366f1','#8b5cf6','#a5b4fc'];
+        for (let i = 0; i < 20; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            const size = Math.random() * 3 + 2;
+            p.style.cssText = `
+                width:${size}px;height:${size}px;
+                left:${Math.random()*100}%;
+                background:${colors[Math.floor(Math.random()*colors.length)]};
+                animation-duration:${Math.random()*15+10}s;
+                animation-delay:${Math.random()*8}s;
+            `;
+            container.appendChild(p);
+        }
+    }
+    createParticles();
+
+    async function loadSecret() {
+        const params = new URLSearchParams(window.location.search);
+        const id   = params.get('id');
+        const type = params.get('type');
+        currentId   = id;
+        currentType = type;
+        if (!id) { showExpired(); return; }
+        await fetchSecret(id, type, null);
+    }
+
+    async function fetchSecret(id, type, password) {
+        try {
+            if (type === 'file') {
+                const fileUrl = password
+                    ? `http://localhost:8080/api/file/${id}?password=${encodeURIComponent(password)}`
+                    : `http://localhost:8080/api/file/${id}`;
+
+                const res = await fetch(fileUrl);
+
+                if (res.status === 401) {
+                    document.getElementById('loadingBox').style.display = 'none';
+                    document.getElementById('passwordBox').style.display = 'block';
+                    return;
+                }
+                if (!res.ok) { showExpired(); return; }
+
+                const blob     = await res.blob();
+                const url      = URL.createObjectURL(blob);
+                const mimeType = blob.type;
+
+                document.getElementById('loadingBox').style.display = 'none';
+
+                if (mimeType.startsWith('image/')) {
+                    document.getElementById('filePreview').src = url;
+                    document.getElementById('filePreview').style.display = 'block';
+                } else if (mimeType === 'application/pdf') {
+                    document.getElementById('pdfPreview').src = url;
+                    document.getElementById('pdfPreview').style.display = 'block';
+                } else if (mimeType.startsWith('video/')) {
+                    document.getElementById('videoPreview').src = url;
+                    document.getElementById('videoPreview').style.display = 'block';
+                } else if (mimeType.startsWith('audio/')) {
+                    document.getElementById('audioPreview').src = url;
+                    document.getElementById('audioPreview').style.display = 'block';
+                }
+                document.getElementById('fileBox').classList.add('show');
+
+            } else {
+                const url = password
+                    ? `http://localhost:8080/api/view/${id}?password=${encodeURIComponent(password)}`
+                    : `http://localhost:8080/api/view/${id}`;
+
+                const res = await fetch(url);
+
+                if (res.status === 410) { showExpired(); return; }
+                if (res.status === 401) {
+                    document.getElementById('loadingBox').style.display = 'none';
+                    document.getElementById('passwordBox').style.display = 'block';
+                    return;
+                }
+
+                const secret = await res.text();
+                document.getElementById('loadingBox').style.display = 'none';
+                document.getElementById('secretContent').textContent = secret;
+                document.getElementById('secretBox').classList.add('show');
+            }
+        } catch (err) { showExpired(); }
+    }
+
+    async function submitPassword() {
+        const password = document.getElementById('passwordInput').value;
+        if (!password) return;
+
+        document.getElementById('wrongPassword').style.display = 'none';
+        document.getElementById('passwordBox').style.display = 'none';
+        document.getElementById('loadingBox').style.display = 'block';
+
+        if (currentType === 'file') {
+            const res = await fetch(
+                `http://localhost:8080/api/file/${currentId}?password=${encodeURIComponent(password)}`
+            );
+            if (res.status === 401) {
+                document.getElementById('loadingBox').style.display = 'none';
+                document.getElementById('passwordBox').style.display = 'block';
+                document.getElementById('wrongPassword').style.display = 'block';
+                return;
+            }
+            if (!res.ok) { showExpired(); return; }
+
+            const blob     = await res.blob();
+            const url      = URL.createObjectURL(blob);
+            const mimeType = blob.type;
+
+            document.getElementById('loadingBox').style.display = 'none';
+
+            if (mimeType.startsWith('image/')) {
+                document.getElementById('filePreview').src = url;
+                document.getElementById('filePreview').style.display = 'block';
+            } else if (mimeType === 'application/pdf') {
+                document.getElementById('pdfPreview').src = url;
+                document.getElementById('pdfPreview').style.display = 'block';
+            } else if (mimeType.startsWith('video/')) {
+                document.getElementById('videoPreview').src = url;
+                document.getElementById('videoPreview').style.display = 'block';
+            } else if (mimeType.startsWith('audio/')) {
+                document.getElementById('audioPreview').src = url;
+                document.getElementById('audioPreview').style.display = 'block';
+            }
+            document.getElementById('fileBox').classList.add('show');
+
+        } else {
+            const res = await fetch(
+                `http://localhost:8080/api/view/${currentId}?password=${encodeURIComponent(password)}`
+            );
+            if (res.status === 401) {
+                document.getElementById('loadingBox').style.display = 'none';
+                document.getElementById('passwordBox').style.display = 'block';
+                document.getElementById('wrongPassword').style.display = 'block';
+                return;
+            }
+            if (res.status === 410) { showExpired(); return; }
+
+            const secret = await res.text();
+            document.getElementById('loadingBox').style.display = 'none';
+            document.getElementById('secretContent').textContent = secret;
+            document.getElementById('secretBox').classList.add('show');
+        }
+    }
+
+    function showExpired() {
+        document.getElementById('loadingBox').style.display = 'none';
+        document.getElementById('expiredBox').classList.add('show');
+        document.querySelectorAll('.particle').forEach(p => {
+            if (Math.random() > 0.6) p.style.background = '#f87171';
+        });
+    }
+
+    function copySecret() {
+        const text = document.getElementById('secretContent').textContent;
+        navigator.clipboard.writeText(text);
+        const btn = document.querySelector('.copy-secret-btn');
+        btn.textContent = '✅ Copied to clipboard!';
+        btn.style.background = 'rgba(16,185,129,0.15)';
+        btn.style.borderColor = 'rgba(16,185,129,0.3)';
+        btn.style.color = '#6ee7b7';
+        setTimeout(() => {
+            btn.textContent = '📋 Copy to clipboard';
+            btn.style.background = '';
+            btn.style.borderColor = '';
+            btn.style.color = '';
+        }, 2000);
+    }
+
+    loadSecret();
+</script>
+</body>
+</html>
