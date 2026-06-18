@@ -718,7 +718,7 @@
                 const secretText = document.getElementById('secretText').value.trim();
                 if (!secretText) { showError('Please enter a secret message!'); return; }
 
-                const res = await fetch('http://localhost:8080/api/create', {
+                const res = await fetch('https://securelink-backend-production-0893.up.railway.app/api/create', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ secretText, expiryMinutes: selectedExpiry, viewOnce ,password, senderEmail })
@@ -737,7 +737,7 @@
                 formData.append('senderEmail', senderEmail);
                 formData.append('password',password);
 
-                const res = await fetch('http://localhost:8080/api/upload', { method: 'POST', body: formData });
+                const res = await fetch('https://securelink-backend-production-0893.up.railway.app/api/upload', { method: 'POST', body: formData });
                 if (!res.ok) { showError(await res.text()); return; }
                 id = await res.text();
             }
@@ -756,7 +756,7 @@
 
             // QR Code fetch
             try {
-                const qrRes = await fetch(`http://localhost:8080/api/qr/${id}`);
+                const qrRes = await fetch(`https://securelink-backend-production-0893.up.railway.app/api/qr/${id}`);
                 if (qrRes.ok) {
                     const qrBlob = await qrRes.blob();
                     const qrUrl  = URL.createObjectURL(qrBlob);

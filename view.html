@@ -309,8 +309,8 @@
         try {
             if (type === 'file') {
                 const fileUrl = password
-                    ? `http://localhost:8080/api/file/${id}?password=${encodeURIComponent(password)}`
-                    : `http://localhost:8080/api/file/${id}`;
+                    ? `https://securelink-backend-production-0893.up.railway.app/api/file/${id}?password=${encodeURIComponent(password)}`
+                    : `https://securelink-backend-production-0893.up.railway.app/api/file/${id}`;
 
                 const res = await fetch(fileUrl);
 
@@ -344,8 +344,8 @@
 
             } else {
                 const url = password
-                    ? `http://localhost:8080/api/view/${id}?password=${encodeURIComponent(password)}`
-                    : `http://localhost:8080/api/view/${id}`;
+                    ? `https://securelink-backend-production-0893.up.railway.app/api/view/${id}?password=${encodeURIComponent(password)}`
+                    : `https://securelink-backend-production-0893.up.railway.app/api/view/${id}`;
 
                 const res = await fetch(url);
 
@@ -374,7 +374,7 @@
 
         if (currentType === 'file') {
             const res = await fetch(
-                `http://localhost:8080/api/file/${currentId}?password=${encodeURIComponent(password)}`
+                `https://securelink-backend-production-0893.up.railway.app/api/file/${currentId}?password=${encodeURIComponent(password)}`
             );
             if (res.status === 401) {
                 document.getElementById('loadingBox').style.display = 'none';
@@ -407,7 +407,7 @@
 
         } else {
             const res = await fetch(
-                `http://localhost:8080/api/view/${currentId}?password=${encodeURIComponent(password)}`
+                `https://securelink-backend-production-0893.up.railway.app/api/view/${currentId}?password=${encodeURIComponent(password)}`
             );
             if (res.status === 401) {
                 document.getElementById('loadingBox').style.display = 'none';
